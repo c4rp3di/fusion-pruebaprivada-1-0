@@ -16,7 +16,11 @@ class Aplicacion : Application() {
         if (proceso.contains(":sandboxed_process")) return
         try {
             // Cada proceso con WebView necesita su propia carpeta de datos
-            if (proceso.endsWith(":privada")) WebView.setDataDirectorySuffix("privada")
+            if (proceso.endsWith(":privada")) {
+                // Empieza siempre limpio: se borran los datos de la sesión privada anterior antes de crear ningún WebView
+                borrarDatosPrivados()
+                WebView.setDataDirectorySuffix("privada")
+            }
         } catch (e: Throwable) {
             error = "Carpeta de datos: $e"
         }
@@ -34,6 +38,17 @@ class Aplicacion : Application() {
             WebViewUpgrade.upgrade(UpgradePackageSource(this, "com.google.android.webview"))
         } catch (e: Throwable) {
             error = "Cambio de motor: $e"
+        }
+    }
+
+    private fun borrarDatosPrivados() {
+        try {
+            val raices = listOfNotNull(dataDir, cacheDir, codeCacheDir)
+            for (r in raices) {
+                r.listFiles()?.filter { it.name.contains("privada", true) }?.forEach { it.deleteRecursively() }
+            }
+        } catch (e: Throwable) {
+            error = "Borrado: $e"
         }
     }
 
